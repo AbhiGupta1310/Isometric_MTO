@@ -1,0 +1,35 @@
+# Dependencies
+**/node_modules/
+**/venv/
+**/.venv/
+env/
+venv/
+.venv/
+
+# Next.js Build
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# Python Cache & Testing
+**/__pycache__/
+**/.pytest_cache/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache/
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Environment Files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+frontend/.env.local
+
+# OS Files
+.DS_Store
+Thumbs.db
