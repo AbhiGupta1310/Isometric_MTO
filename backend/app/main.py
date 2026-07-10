@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .routes import health, mto, upload
+from .routes import health_router, mto_router, upload_router
 
 # Configure logging
 logging.basicConfig(
@@ -86,6 +86,6 @@ app.add_middleware(
 )
 
 # Register routes
-app.include_router(health.router, tags=["Health"])
-app.include_router(upload.router, tags=["Upload"])
-app.include_router(mto.router, tags=["MTO"])
+app.include_router(health_router, tags=["Health"])
+app.include_router(upload_router, tags=["Upload"])
+app.include_router(mto_router, tags=["MTO"])

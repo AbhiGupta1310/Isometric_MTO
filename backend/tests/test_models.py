@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from app.models.mto import (
+from app.models import (
     ComponentCategory,
     DrawingMeta,
     EndType,

@@ -1,14 +1,18 @@
-"""MTO (Material Take-Off) Pydantic models.
+"""MTO and Job Pydantic models.
 
-These models define the structured output schema for the isometric-to-MTO
-extraction pipeline, following piping industry conventions and ASME standards.
+Defines the structures for the isometric-to-MTO extraction pipeline,
+following piping industry conventions and API job tracking schemas.
 """
 
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
-
 from pydantic import BaseModel, Field
 
+
+# ==========================================
+# MTO Models and Enums
+# ==========================================
 
 class ComponentCategory(str, Enum):
     """Piping component categories per industry standard MTO classification."""
@@ -99,3 +103,44 @@ class MTOResult(BaseModel):
     drawing_meta: DrawingMeta = Field(default_factory=DrawingMeta)
     items: list[MTOItem] = Field(default_factory=list)
     summary: MTOSummary = Field(default_factory=MTOSummary)
+
+
+# ==========================================
+# Job Models and Store
+# ==========================================
+
+class JobStatus(str, Enum):
+    """Processing status of an upload job."""
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class Job(BaseModel):
+    """Represents an upload processing job."""
+    job_id: str = Field(..., description="Unique job identifier")
+    status: JobStatus = Field(default=JobStatus.PENDING)
+    filename: str = Field(..., description="Original uploaded filename")
+    file_path: Optional[str] = Field(None, description="Server-side file path")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    completed_at: Optional[datetime] = None
+    result: Optional[MTOResult] = None
+    error: Optional[str] = None
+    is_mock: bool = Field(default=False, description="Whether mock pipeline was used")
+
+
+class JobResponse(BaseModel):
+    """API response for job status queries."""
+    job_id: str
+    status: JobStatus
+    filename: str
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+    result: Optional[MTOResult] = None
+    error: Optional[str] = None
+    is_mock: bool = False
+
+
+# In-memory job store
+job_store: dict[str, Job] = {}

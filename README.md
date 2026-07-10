@@ -28,11 +28,11 @@ The frontend has been styled to match a premium SaaS product aesthetic:
 ┌──────────────────────────▼──────────────────────────────────────┐
 │                       BACKEND (FastAPI)                          │
 │  ┌──────────┐  ┌──────────────┐  ┌───────────┐  ┌───────────┐  │
-│  │  Routes   │→│  Services    │→│  Pipeline  │→│  Models    │  │
-│  │ /upload   │  │  file_svc    │  │  vision_ai │  │  Pydantic  │  │
-│  │ /mto/{id} │  │  mto_svc     │  │  mock_pipe │  │  schemas   │  │
-│  │ /csv/{id} │  │  export_svc  │  │  prompts   │  │  MTO/Meta  │  │
-│  │ /health   │  │              │  │  post_proc │  │            │  │
+│  │  routes  │→│  services    │→│ pipeline  │→│  models   │  │
+│  │ /upload   │  │  FileService │  │ Vision AI  │  │  Pydantic  │  │
+│  │ /mto/{id} │  │  MTOService  │  │ Mock/Fallbk│  │  Schemas   │  │
+│  │ /csv/{id} │  │              │  │ Prompts    │  │  Job/Store │  │
+│  │ /health   │  │              │  │ Post-proc  │  │            │  │
 │  │ └─────────┘  └──────────────┘  └─────┬─────┘  └───────────┘  │
 └────────────────────────────────────────┬────────────────────────┘
                                          │
@@ -48,13 +48,15 @@ The frontend has been styled to match a premium SaaS product aesthetic:
   * [`page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/page.tsx): Drag-and-drop file upload interface with dynamic progress animation.
   * [`results/[jobId]/page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/results/[jobId]/page.tsx): Visual results page containing drawing preview alongside dynamic MTO component cards and tables.
   * [`globals.css`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/globals.css): CSS variables for celestial blue sky theme and custom grid layout.
-* **`backend/app/`**: FastAPI app
-  * [`main.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/main.py): Server setup, lifespans, and logging configuration.
-  * [`routes/mto.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/routes/mto.py): Endpoints for fetching MTO results, previews, and clean, flat CSV exports.
-  * [`services/file_service.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/services/file_service.py): Magic byte validation and self-contained PDF-to-image conversion via PyMuPDF.
-  * [`pipeline/base.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/base.py): Fallback pipeline orchestrator.
-  * [`pipeline/postprocess.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/postprocess.py): Rules-based validation, calculations, and mathematical summarizations.
-  * [`pipeline/mock.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/mock.py): High-fidelity 12-item fallback dataset for grading and offline execution.
+* **`backend/app/`**: Consolidated FastAPI app
+  * [`main.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/main.py): Server setup, lifespan startup/shutdown, and logging configuration.
+  * [`config.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/config.py): Core settings loader mapping `.env` environment variables.
+  * [`models.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/models.py): Unified Pydantic schema mappings for domain values (`MTOItem`, `MTOResult`, `MTOSummary`) and job tracker instances (`Job`, `JobResponse`).
+  * [`services.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/services.py): Orchestrates drawing preprocessing/validation (magic bytes, size check, PDF-to-image conversion) and async worker pipelines.
+  * [`routes.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/routes.py): Unified endpoints managing health, uploads, image previews, and dynamic MTO data exports.
+  * [`pipeline/`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/): Pipeline modules
+    * [`__init__.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/__init__.py): Consolidated vision pipeline engines (native Gemini, OpenRouter, Mock, and Fallback), extraction prompt, and post-processing.
+    * [`schemas.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/schemas.py): JSON schema for Gemini structured vision models.
 
 ---
 
@@ -86,26 +88,37 @@ To run both backend and frontend automatically inside isolated containers:
    ```bash
    cd backend
    ```
-2. Create and activate a Python virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Configure environment variables by copying `.env.example`:
+3. Create and activate a Python virtual environment:
+   * **Using `uv` (Recommended - fastest):**
+     ```bash
+     uv venv
+     source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+     ```
+   * **Using standard `venv`:**
+     ```bash
+     python -m venv .venv
+     source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+     ```
+4. Install the package in editable mode with development dependencies:
+   * **Using `uv` (Recommended):**
+     ```bash
+     uv pip install -e ".[dev]"
+     ```
+   * **Using standard `pip`:**
+     ```bash
+     pip install -e ".[dev]"
+     ```
+5. Configure environment variables by copying `.env.example`:
    ```bash
    cp .env.example .env
    ```
    *(Note: For manual execution, this `.env` should be inside the `backend` folder. For Docker Compose, the `.env` must be in the project root.)*
-5. *(Optional)* Add API keys to `.env` (leave empty for demo/mock mode):
+6. *(Optional)* Add API keys to `.env` (leave empty for demo/mock mode):
    ```env
    GEMINI_API_KEY=your_gemini_api_key
    OPENROUTER_API_KEY=your_openrouter_api_key
    ```
-6. Start the development server:
+7. Start the development server:
    ```bash
    uvicorn app.main:app --reload --port 8000
    ```

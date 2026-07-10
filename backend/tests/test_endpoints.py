@@ -7,6 +7,11 @@ from app.main import app
 
 client = TestClient(app)
 
+# Force the MTO service to use MockPipeline for isolated endpoint testing
+from app.services import mto_service
+from app.pipeline import MockPipeline
+mto_service.pipeline = MockPipeline()
+
 
 def test_health_endpoint():
     response = client.get("/api/health")
@@ -106,11 +111,14 @@ def test_csv_export_happy_path():
     )
     job_id = upload_resp.json()["job_id"]
 
-    for _ in range(10):
+    for _ in range(20):
         result = client.get(f"/api/mto/{job_id}")
+        assert result.status_code == 200
         if result.json()["status"] == "completed":
             break
         time.sleep(0.5)
+
+    assert result.json()["status"] == "completed"
 
     # Download CSV
     csv_resp = client.get(f"/api/mto/{job_id}/csv")

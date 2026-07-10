@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "isometric-mto"
+version = "0.1.0"
+description = "AI-powered Material Take-Off extraction from piping isometric drawings"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.115.12",
+    "uvicorn[standard]==0.34.2",
+    "python-multipart==0.0.20",
+    "pydantic==2.11.3",
+    "pydantic-settings==2.9.1",
+    "google-generativeai==0.8.5",
+    "Pillow==11.2.1",
+    "pymupdf==1.28.0",
+    "python-dotenv==1.1.0",
+    "httpx==0.28.1",
+    "openpyxl==3.1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.1",
+    "anyio[trio]",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+# Run from backend/ directory: pytest tests/
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+include = ["app", "tests"]

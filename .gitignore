@@ -11,7 +11,7 @@ frontend/.next/
 frontend/out/
 frontend/build/
 
-# Python Cache & Testing
+# Python Cache, Testing & Packaging
 **/__pycache__/
 **/.pytest_cache/
 **/*.pyc
@@ -20,6 +20,10 @@ frontend/build/
 .pytest_cache/
 backend/uploads/*
 !backend/uploads/.gitkeep
+build/
+dist/
+*.egg-info/
+**/*.egg-info/
 
 # Environment Files
 .env

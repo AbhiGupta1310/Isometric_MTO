@@ -1,6 +1,6 @@
 import pytest
-from app.pipeline.postprocess import postprocess_mto
-from app.models.mto import ComponentCategory, EndType, UnitType
+from app.pipeline import postprocess_mto
+from app.models import ComponentCategory, EndType, UnitType
 
 def test_postprocess_derives_gaskets_and_bolts():
     raw_data = {
@@ -68,8 +68,8 @@ def test_postprocess_summary_recalculation():
 
 from unittest.mock import AsyncMock
 from pathlib import Path
-from app.pipeline.base import FallbackPipeline
-from app.models.mto import MTOResult
+from app.pipeline import FallbackPipeline
+from app.models import MTOResult
 
 @pytest.fixture
 def anyio_backend():
