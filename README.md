@@ -15,46 +15,50 @@ The frontend has been styled to match a premium SaaS product aesthetic:
 ## 🏗️ System Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        FRONTEND (Next.js)                       │
-│  ┌──────────┐  ┌──────────────┐  ┌───────────┐  ┌───────────┐  │
-│  │  Upload   │→│  Processing  │→│  Results   │→│  CSV      │  │
-│  │  Page     │  │  Loading     │  │  Table     │  │  Export    │  │
-│  │(drag/drop)│  │  Animation   │  │  + Summary │  │  Download  │  │
-│  │ └─────────┘  └──────────────┘  └───────────┘  └───────────┘  │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │ HTTP (multipart/form-data)
-                           │ CORS Enabled
-┌──────────────────────────▼──────────────────────────────────────┐
-│                       BACKEND (FastAPI)                          │
-│  ┌──────────┐  ┌──────────────┐  ┌───────────┐  ┌───────────┐  │
-│  │  routes  │→│  services    │→│ pipeline  │→│  models   │  │
-│  │ /upload   │  │  FileService │  │ Vision AI  │  │  Pydantic  │  │
-│  │ /mto/{id} │  │  MTOService  │  │ Mock/Fallbk│  │  Schemas   │  │
-│  │ /csv/{id} │  │              │  │ Prompts    │  │  Job/Store │  │
-│  │ /health   │  │              │  │ Post-proc  │  │            │  │
-│  │ └─────────┘  └──────────────┘  └─────┬─────┘  └───────────┘  │
-└────────────────────────────────────────┬────────────────────────┘
-                                         │
-                               ┌─────────▼─────────┐
-                               │ Google AI Studio  │
-                               │        OR         │
-                               │    OpenRouter     │
-                               └───────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           FRONTEND (Next.js)                            │
+│  ┌──────────┐    ┌──────────────┐    ┌───────────┐    ┌──────────────┐  │
+│  │  Upload  │ ──>│  Processing  │ ──>│  Results  │ ──>│  CSV/Excel   │  │
+│  │  Page    │    │  Loading     │    │  Table    │    │  Export      │  │
+│  │ (Upload) │    │  Animation   │    │ + Summary │    │  Downloads   │  │
+│  └──────────┘    └──────────────┘    └───────────┘    └──────────────┘  │
+└──────────────────────────────┬──────────────────────────────────────────┘
+                               │ HTTP (multipart/form-data)
+                               │ CORS Enabled
+┌──────────────────────────────▼──────────────────────────────────────────┐
+│                          BACKEND (FastAPI)                              │
+│  ┌───────────────────┐  ┌──────────────┐  ┌───────────┐  ┌───────────┐  │
+│  │      routes       │  │  services    │  │ pipeline  │  │  models   │  │
+│  │ /api/upload       │─>│  FileService │─>│ Vision AI │─>│  Pydantic │  │
+│  │ /api/mto/{job_id} │  │  MTOService  │  │ Mock/     │  │  Schemas  │  │
+│  │ /api/mto/*/csv    │  │              │  │ Fallback  │  │  Job/Store│  │
+│  │ /api/mto/*/excel  │  │              │  │ Prompts   │  │           │  │
+│  │ /api/mto/*/image  │  │              │  │ Post-proc │  │           │  │
+│  │ /api/health       │  │              │  │           │  │           │  │
+│  └───────────────────┘  └──────────────┘  └─────┬─────┘  └───────────┘  │
+└─────────────────────────────────────────────────┬───────────────────────┘
+                                                  │
+                                        ┌─────────▼─────────┐
+                                        │ Google AI Studio  │
+                                        │        OR         │
+                                        │    OpenRouter     │
+                                        └───────────────────┘
 ```
 
 ### File Structure & Components
 * **`frontend/src/`**: Next.js App Router project
-  * [`page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/page.tsx): Drag-and-drop file upload interface with dynamic progress animation.
-  * [`results/[jobId]/page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/results/[jobId]/page.tsx): Visual results page containing drawing preview alongside dynamic MTO component cards and tables.
+  * [`page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/page.tsx): Main landing page containing hero section and file upload interface.
+  * [`results/[jobId]/page.tsx`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/results/[jobId]/page.tsx): Async polling and results preview screen.
   * [`globals.css`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/app/globals.css): CSS variables for celestial blue sky theme and custom grid layout.
+  * [`components/`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/components/): Modular UI elements (e.g., `UploadCard`, `MTOTable`, `ResultsHeader`, `SummaryGrid`, `MetadataPanel`).
+  * [`lib/`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/frontend/src/lib/): API communications client (`api.ts`) and TypeScript typings (`types.ts`).
 * **`backend/app/`**: Consolidated FastAPI app
   * [`main.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/main.py): Server setup, lifespan startup/shutdown, and logging configuration.
   * [`config.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/config.py): Core settings loader mapping `.env` environment variables.
-  * [`models.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/models.py): Unified Pydantic schema mappings for domain values (`MTOItem`, `MTOResult`, `MTOSummary`) and job tracker instances (`Job`, `JobResponse`).
-  * [`services.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/services.py): Orchestrates drawing preprocessing/validation (magic bytes, size check, PDF-to-image conversion) and async worker pipelines.
-  * [`routes.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/routes.py): Unified endpoints managing health, uploads, image previews, and dynamic MTO data exports.
-  * [`pipeline/`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/): Pipeline modules
+  * [`models.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/models.py): Unified Pydantic schemas (`MTOItem`, `MTOResult`, `Job`) and in-memory job store.
+  * [`services.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/services.py): Drawing preprocessing, file validation, and MTO execution management.
+  * [`routes.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/routes.py): Endpoint routing for uploads, MTO status, downloads, previews, and health checks.
+  * [`pipeline/`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/): Core MTO Vision AI prompt and pipeline engines.
     * [`__init__.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/__init__.py): Consolidated vision pipeline engines (native Gemini, OpenRouter, Mock, and Fallback), extraction prompt, and post-processing.
     * [`schemas.py`](file:///Users/abhigupta/Desktop/abhi_isometric_mto/backend/app/pipeline/schemas.py): JSON schema for Gemini structured vision models.
 
