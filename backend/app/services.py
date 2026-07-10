@@ -146,6 +146,8 @@ class MTOService:
         logger.info(f"Processing job: {job_id}")
 
         try:
+            if not job.file_path:
+                raise ValueError(f"Job {job_id} has no file_path specified.")
             file_path = Path(job.file_path)
             image_path = file_service.get_image_path(file_path)
 

@@ -165,11 +165,14 @@ async def get_mto(job_id: str) -> JobResponse:
 async def get_mto_csv(job_id: str) -> StreamingResponse:
     """Download the MTO as a CSV file."""
     job = _get_completed_job(job_id)
+    result = job.result
+    if not result:
+        raise HTTPException(status_code=400, detail="Job has no extraction result.")
 
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(_MTO_HEADERS)
-    for item in job.result.items:
+    for item in result.items:
         writer.writerow(_build_item_row(item))
 
     output.seek(0)
@@ -188,12 +191,18 @@ async def get_mto_csv(job_id: str) -> StreamingResponse:
 async def get_mto_excel(job_id: str) -> StreamingResponse:
     """Download the MTO as an Excel (XLSX) file."""
     job = _get_completed_job(job_id)
+    result = job.result
+    if not result:
+        raise HTTPException(status_code=400, detail="Job has no extraction result.")
 
     wb = Workbook()
     ws = wb.active
+    if ws is None:
+        raise HTTPException(status_code=500, detail="Failed to create Excel worksheet.")
+
     ws.title = "MTO Export"
     ws.append(_MTO_HEADERS)
-    for item in job.result.items:
+    for item in result.items:
         ws.append(_build_item_row(item))
 
     output = io.BytesIO()
@@ -255,6 +264,9 @@ async def get_uploaded_image(job_id: str) -> FileResponse:
                     filename="Marked_isometric.pdf",
                     media_type="application/pdf",
                 )
+
+    if not job.file_path:
+        raise HTTPException(status_code=404, detail="Uploaded file path is missing.")
 
     file_path = Path(job.file_path)
 
